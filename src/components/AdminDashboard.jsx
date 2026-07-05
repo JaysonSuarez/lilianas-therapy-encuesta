@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { Users, AlertCircle, Heart, UserPlus, Search, PhoneCall, RefreshCw, LogOut, Check, Calendar, CheckSquare } from 'lucide-react';
+import { Users, AlertCircle, Heart, UserPlus, Search, PhoneCall, RefreshCw, LogOut, Check, Calendar, CheckSquare, Trash2 } from 'lucide-react';
 import QRGenerator from './QRGenerator';
 
 export default function AdminDashboard() {
@@ -108,6 +108,29 @@ export default function AdminDashboard() {
       );
     } catch (err) {
       alert('Error al actualizar cupón: ' + err.message);
+    }
+  };
+
+  const handleDeleteLead = async (id, nombre) => {
+    if (!window.confirm(`¿Seguro que quieres eliminar el lead de "${nombre}"? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+    try {
+      const { error } = await supabase
+        .from('encuestas_fisioterapia')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      // Quitar de la lista local y recalcular estadísticas
+      setLeads(prevLeads => {
+        const updated = prevLeads.filter(lead => lead.id !== id);
+        calculateStats(updated);
+        return updated;
+      });
+    } catch (err) {
+      alert('Error al eliminar el lead: ' + err.message);
     }
   };
 
@@ -458,24 +481,43 @@ export default function AdminDashboard() {
                           </select>
                         </td>
                         <td>
-                          <a
-                            href={getWhatsAppLink(lead)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn btn-primary"
-                            style={{ 
-                              padding: '8px 12px', 
-                              fontSize: '11px', 
-                              display: 'inline-flex', 
-                              gap: '6px', 
-                              alignItems: 'center',
-                              background: '#25D366', // Color WhatsApp
-                              borderColor: '#25D366',
-                              boxShadow: 'none'
-                            }}
-                          >
-                            <PhoneCall size={12} /> Contactar
-                          </a>
+                          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                            <a
+                              href={getWhatsAppLink(lead)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-primary"
+                              style={{
+                                padding: '8px 12px',
+                                fontSize: '11px',
+                                display: 'inline-flex',
+                                gap: '6px',
+                                alignItems: 'center',
+                                background: '#25D366', // Color WhatsApp
+                                borderColor: '#25D366',
+                                boxShadow: 'none'
+                              }}
+                            >
+                              <PhoneCall size={12} /> Contactar
+                            </a>
+                            <button
+                              onClick={() => handleDeleteLead(lead.id, lead.nombre)}
+                              title="Eliminar lead"
+                              style={{
+                                padding: '8px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: '#FCE8E6',
+                                color: '#D93025',
+                                border: '1px solid #F5C6C0',
+                                borderRadius: 'var(--border-radius-sm)',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
